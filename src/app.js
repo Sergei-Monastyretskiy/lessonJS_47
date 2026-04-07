@@ -4,6 +4,7 @@ const session = require('express-session');
 const passport = require('passport');
 const routes = require('./routes');
 const authRoutes = require('./routes/auth');
+const apiUsersRoutes = require('./routes/api-users');
 const passportConfig = require('./config/passport-config');
 
 const app = express();
@@ -43,6 +44,9 @@ app.use(passport.session());
 
 // Підключення маршрутів авторизації
 app.use('/auth', authRoutes);
+
+// Підключення API маршрутів для CRUD операцій
+app.use('/api/users', apiUsersRoutes);
 
 // Підключення інших маршрутів
 app.use('/', routes);

@@ -108,6 +108,14 @@ MONGODB_URI=mongodb://localhost:27017/express-auth-db
 
 ## 🚀 Запуск
 
+### ⚠️ Перед запуском
+
+**Важливо:** Проект потребує підключення до MongoDB (Atlas або локальна установка).
+
+Якщо при запуску ви бачите помилку `connect ECONNREFUSED 127.0.0.1:27017`, це означає, що MongoDB не налаштований.
+
+**📖 Дивіться:** [SETUP_REQUIRED.md](SETUP_REQUIRED.md) для налаштування MongoDB
+
 ### Звичайний запуск:
 ```bash
 npm start
@@ -120,14 +128,25 @@ npm run dev
 
 Сервер буде доступний за адресою: `http://localhost:3000`
 
+### Успішний запуск:
+
 При успішному підключенні до MongoDB ви побачите:
 ```
 ✓ MongoDB підключено успішно
   База даних: express-auth-db
-  Host: cluster0-shard-00-00.xxxxx.mongodb.net
+  Host: cluster0-shard-00-00.xxxxx.mongodb.net (Atlas)
+  Host: localhost:27017 (локальний)
 ✓ Сервер запущено на http://localhost:3000
   Середовище: development
 ```
+
+### Помилка підключення:
+
+```
+✗ Помилка підключення до MongoDB: connect ECONNREFUSED 127.0.0.1:27017
+```
+
+**Рішення:** Налаштуйте MongoDB згідно [SETUP_REQUIRED.md](SETUP_REQUIRED.md)
 
 ## 🔍 Перегляд даних з MongoDB
 
@@ -161,6 +180,54 @@ curl http://localhost:3000/auth/users
   "count": 1
 }
 ```
+
+## 🔄 CRUD API для MongoDB
+
+Проект включає повний набір CRUD операцій для роботи з користувачами через REST API.
+
+### Основні маршрути:
+
+| Метод | Маршрут | Опис |
+|-------|---------|------|
+| POST | `/api/users/insertOne` | Створення одного користувача |
+| POST | `/api/users/insertMany` | Створення багатьох користувачів |
+| GET | `/api/users` | Отримання користувачів з фільтрацією |
+| GET | `/api/users/:id` | Отримання одного користувача |
+| PATCH | `/api/users/updateOne/:id` | Оновлення одного користувача |
+| PATCH | `/api/users/updateMany` | Оновлення багатьох користувачів |
+| PUT | `/api/users/replaceOne/:id` | Заміна одного користувача |
+| DELETE | `/api/users/deleteOne/:id` | Видалення одного користувача |
+| DELETE | `/api/users/deleteMany` | Видалення багатьох користувачів |
+
+### Швидкі приклади:
+
+**Створення користувача:**
+```bash
+curl -X POST http://localhost:3000/api/users/insertOne \
+  -H "Content-Type: application/json" \
+  -d '{"email":"user@example.com","password":"pass123","name":"John Doe"}'
+```
+
+**Отримання користувачів:**
+```bash
+curl http://localhost:3000/api/users
+```
+
+**Оновлення користувача:**
+```bash
+curl -X PATCH http://localhost:3000/api/users/updateOne/507f1f77bcf86cd799439011 \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Jane Doe"}'
+```
+
+**Видалення користувача:**
+```bash
+curl -X DELETE http://localhost:3000/api/users/deleteOne/507f1f77bcf86cd799439011
+```
+
+### Детальна документація CRUD API:
+
+📖 **[CRUD_API.md](CRUD_API.md)** - Повна документація всіх CRUD операцій з детальними прикладами для PowerShell та curl
 
 ## 🧪 Тестування
 
@@ -205,9 +272,14 @@ curl -X GET http://localhost:3000/auth/protected \
 
 ## 📚 Детальна документація
 
-- **[AUTH_README.md](AUTH_README.md)** - Повна документація системи авторизації з детальними прикладами
+- **[SETUP_REQUIRED.md](SETUP_REQUIRED.md)** - ⚠️ **ВАЖЛИВО:** Налаштування MongoDB перед запуском (Atlas або локальний)
+- **[CRUD_API.md](CRUD_API.md)** - Повна документація CRUD API з детальними прикладами всіх операцій
+- **[CRUD_TESTING.md](CRUD_TESTING.md)** - Інструкції з тестування CRUD API (автоматичне та ручне)
+- **[CRUD_QUICKSTART.md](CRUD_QUICKSTART.md)** - Швидкий старт для роботи з CRUD API
+- **[CRUD_IMPLEMENTATION_REPORT.md](CRUD_IMPLEMENTATION_REPORT.md)** - Детальний звіт про реалізацію
+- **[AUTH_README.md](AUTH_README.md)** - Повна документація системи авторизації
 - **[MONGODB_SETUP.md](MONGODB_SETUP.md)** - Покрокова інструкція налаштування MongoDB Atlas
-- **[TESTING_EXAMPLES.md](TESTING_EXAMPLES.md)** - Приклади тестування для PowerShell та повний тестовий сценарій
+- **[TESTING_EXAMPLES.md](TESTING_EXAMPLES.md)** - Приклади тестування для PowerShell
 
 ## ✅ Реалізація згідно ТЗ
 
@@ -235,7 +307,7 @@ curl -X GET http://localhost:3000/auth/protected \
 - ✅ Middleware Passport для перевірки сесії
 - ✅ Перевірка валідності сесії перед доступом
 
-### Поточна реалізація (MongoDB Atlas):
+### Поточна реалізація (MongoDB Atlas + CRUD):
 
 #### 1. Технології
 - ✅ Використання Node.js, Express.js та MongoDB Atlas
@@ -248,7 +320,7 @@ curl -X GET http://localhost:3000/auth/protected \
 - ✅ Обробка помилок підключення
 - ✅ Graceful shutdown при зупинці додатку
 
-#### 3. Операція читання даних
+#### 3. Операції з даними
 - ✅ Створено маршрут `/users` для отримання даних з MongoDB
 - ✅ Реалізовано логіку запиту даних з колекції `users`
 - ✅ Передача даних на клієнтську сторону через PUG шаблони
@@ -256,17 +328,55 @@ curl -X GET http://localhost:3000/auth/protected \
 - ✅ Маршрут `/users/:id` для детального перегляду користувача
 - ✅ JSON API endpoint `/auth/users` для програмного доступу
 
-#### 4. Модель даних
+#### 4. CRUD операції (Повний набір)
+
+**CREATE (Створення):**
+- ✅ `insertOne()` - Створення одного документа з хешуванням пароля
+- ✅ `insertMany()` - Створення багатьох документів з автоматичним хешуванням
+
+**READ (Читання):**
+- ✅ `find()` - Розширений пошук з:
+  - Фільтрацією по будь-яким полям (MongoDB query)
+  - Projection (вибірка конкретних полів)
+  - Сортуванням
+  - Пагінацією (limit/skip)
+- ✅ `findOne()` - Пошук одного документа за ID
+- ✅ Автоматичне виключення паролів з відповідей
+
+**UPDATE (Оновлення):**
+- ✅ `updateOne()` - Оновлення одного документа (часткове)
+- ✅ `updateMany()` - Оновлення багатьох документів за фільтром
+- ✅ `replaceOne()` - Повна заміна документа
+- ✅ Захист від оновлення пароля через звичайні update операції
+
+**DELETE (Видалення):**
+- ✅ `deleteOne()` - Видалення одного документа
+- ✅ `deleteMany()` - Видалення багатьох документів за фільтром
+
+#### 5. API Endpoints
+- ✅ RESTful архітектура маршрутів
+- ✅ Правильне використання HTTP методів (POST, GET, PATCH, PUT, DELETE)
+- ✅ Всі маршрути під `/api/users/*`
+- ✅ Єдиний формат відповідей з `success` та `data`
+- ✅ Детальна обробка помилок з HTTP кодами
+
+#### 6. Модель даних
 - ✅ Створено Mongoose схему для користувачів
 - ✅ Валідація даних на рівні моделі
 - ✅ Методи для порівняння паролів
 - ✅ Автоматичні timestamps (createdAt, updatedAt)
 - ✅ Відстеження lastLogin
 
-#### 5. Інтеграція з Passport
+#### 7. Інтеграція з Passport
 - ✅ Оновлено Passport стратегію для роботи з MongoDB
 - ✅ Серіалізація/десеріалізація через MongoDB ID
 - ✅ Всі операції авторизації тепер використовують MongoDB
+
+#### 8. Документація
+- ✅ Створено CRUD_API.md з детальними прикладами
+- ✅ Приклади для PowerShell та curl
+- ✅ Опис всіх параметрів та відповідей
+- ✅ Приклади використання для всіх 9 операцій
 
 ## 🔧 Технічні деталі
 
