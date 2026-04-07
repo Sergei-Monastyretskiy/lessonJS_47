@@ -1,14 +1,16 @@
-# Express MVC Server з Passport.js Авторизацією
+# Express MVC Server з Passport.js Авторизацією та MongoDB Atlas
 
-Сервер, побудований на Node.js та Express.js з використанням патерна MVC (Model-View-Controller) для управління користувачами та статтями, з повноцінною системою авторизації на основі Passport.js.
+Сервер, побудований на Node.js та Express.js з використанням патерна MVC (Model-View-Controller) для управління користувачами та статтями, з повноцінною системою авторизації на основі Passport.js та інтеграцією MongoDB Atlas для зберігання даних.
 
 ## 📋 Зміст
 
 - [Технології](#технології)
 - [Структура проекту](#структура-проекту)
 - [Встановлення](#встановлення)
+- [Налаштування MongoDB Atlas](#налаштування-mongodb-atlas)
 - [Запуск](#запуск)
 - [API Маршрути авторизації](#api-маршрути-авторизації)
+- [Перегляд даних з MongoDB](#перегляд-даних-з-mongodb)
 - [Тестування](#тестування)
 - [Детальна документація](#детальна-документація)
 - [Реалізація згідно ТЗ](#реалізація-згідно-тз)
@@ -18,10 +20,13 @@
 
 - **Node.js** — серверне середовище виконання JavaScript
 - **Express.js** — мінімалістичний веб-фреймворк для Node.js
+- **MongoDB Atlas** — хмарна база даних MongoDB
+- **Mongoose** — ODM для роботи з MongoDB
 - **Passport.js** — бібліотека для авторизації
 - **Passport-Local** — стратегія локальної авторизації (email/password)
 - **Express-Session** — middleware для роботи з сесіями
 - **Bcrypt** — хешування паролів
+- **Dotenv** — управління змінними оточення
 - **MVC архітектура** — патерн проектування для організації коду
 - **PUG** — шаблонізатор для сторінок користувачів
 - **EJS** — шаблонізатор для сторінок статей
@@ -32,23 +37,29 @@
 lessonJS_43/
 ├── server.js                # Точка входу
 ├── package.json             # Залежності проекту
+├── .env                     # Змінні оточення (не в git)
+├── .env.example             # Приклад налаштувань
 ├── test-api.js             # Автоматичні тести API
 ├── AUTH_README.md          # Детальна документація авторизації
+├── MONGODB_SETUP.md        # Інструкції налаштування MongoDB Atlas
 ├── TESTING_EXAMPLES.md     # Приклади тестування
 └── src/
     ├── app.js              # Конфігурація Express + Passport + Сесії
     ├── config/
+    │   ├── database.js          # Підключення до MongoDB
     │   └── passport-config.js   # Конфігурація Passport стратегій
+    ├── models/
+    │   └── User.js              # Mongoose модель користувача
     ├── controllers/        # Контролери для обробки бізнес-логіки
     │   ├── authController.js    # Контролери авторизації
-    │   ├── usersController.js
+    │   ├── usersController.js   # Контролери користувачів (MongoDB)
     │   └── articlesController.js
     ├── middleware/
     │   └── auth.js         # Middleware для захисту маршрутів
     ├── routes/             # Визначення маршрутів
     │   ├── auth.js         # Маршрути авторизації
     │   ├── index.js
-    │   ├── users.js
+    │   ├── users.js        # Маршрути користувачів (відображення з MongoDB)
     │   └── articles.js
     ├── views/              # PUG і EJS шаблони
     └── public/             # Статичні файли
@@ -59,6 +70,40 @@ lessonJS_43/
 1. Встановіть залежності:
 ```bash
 npm install
+```
+
+2. Створіть файл `.env` на основі `.env.example`:
+```bash
+cp .env.example .env
+```
+
+3. Налаштуйте MongoDB Atlas (детальніше в розділі нижче)
+
+## 🗄️ Налаштування MongoDB Atlas
+
+### Швидкий старт:
+
+1. Створіть безкоштовний акаунт на [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
+2. Створіть новий кластер (FREE tier M0)
+3. Налаштуйте Network Access (додайте свою IP або `0.0.0.0/0` для тестування)
+4. Створіть користувача бази даних
+5. Отримайте Connection String
+6. Вставте в файл `.env`:
+
+```env
+MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/express-auth-db?retryWrites=true&w=majority
+```
+
+### Детальні інструкції:
+
+Дивіться повний гайд з скриншотами: **[MONGODB_SETUP.md](MONGODB_SETUP.md)**
+
+### Локальний MongoDB (альтернатива):
+
+Якщо хочете використовувати локальний MongoDB:
+
+```env
+MONGODB_URI=mongodb://localhost:27017/express-auth-db
 ```
 
 ## 🚀 Запуск
@@ -74,6 +119,48 @@ npm run dev
 ```
 
 Сервер буде доступний за адресою: `http://localhost:3000`
+
+При успішному підключенні до MongoDB ви побачите:
+```
+✓ MongoDB підключено успішно
+  База даних: express-auth-db
+  Host: cluster0-shard-00-00.xxxxx.mongodb.net
+✓ Сервер запущено на http://localhost:3000
+  Середовище: development
+```
+
+## 🔍 Перегляд даних з MongoDB
+
+### На сторінках з шаблонами:
+
+**GET** `http://localhost:3000/users` - Список всіх користувачів з MongoDB (PUG)
+
+**GET** `http://localhost:3000/users/:id` - Деталі користувача з MongoDB (PUG)
+
+### Через API:
+
+**GET** `/auth/users` - JSON список користувачів
+
+```bash
+curl http://localhost:3000/auth/users
+```
+
+Приклад відповіді:
+```json
+{
+  "success": true,
+  "users": [
+    {
+      "_id": "507f1f77bcf86cd799439011",
+      "email": "user@example.com",
+      "name": "John Doe",
+      "createdAt": "2024-04-07T10:30:00.000Z",
+      "lastLogin": "2024-04-07T11:00:00.000Z"
+    }
+  ],
+  "count": 1
+}
+```
 
 ## 🧪 Тестування
 
@@ -119,31 +206,67 @@ curl -X GET http://localhost:3000/auth/protected \
 ## 📚 Детальна документація
 
 - **[AUTH_README.md](AUTH_README.md)** - Повна документація системи авторизації з детальними прикладами
+- **[MONGODB_SETUP.md](MONGODB_SETUP.md)** - Покрокова інструкція налаштування MongoDB Atlas
 - **[TESTING_EXAMPLES.md](TESTING_EXAMPLES.md)** - Приклади тестування для PowerShell та повний тестовий сценарій
 
 ## ✅ Реалізація згідно ТЗ
 
-### 1. Технології
+### Попередня реалізація (Passport.js):
+
+#### 1. Технології
 - ✅ Використання Node.js та Express.js
 
-### 2. Passport для авторизації
+#### 2. Passport для авторизації
 - ✅ Інтеграція бібліотеки Passport
 - ✅ Конфігурація Local Strategy з email та паролем
 - ✅ Маршрути для реєстрації (`/auth/register`)
 - ✅ Маршрути для входу (`/auth/login`)
 - ✅ Маршрути для виходу (`/auth/logout`)
 
-### 3. Зберігання сесій
+#### 3. Зберігання сесій
 - ✅ Налаштування Express Session
 - ✅ Інтеграція express-session для тривалої авторизації
 - ✅ Збереження ідентифікатора сесії у cookies
 - ✅ Налаштування httpOnly для безпеки
 - ✅ Налаштування secure (для HTTPS в production)
 
-### 4. Захищений маршрут
+#### 4. Захищений маршрут
 - ✅ Захищений маршрут `/auth/protected`
 - ✅ Middleware Passport для перевірки сесії
 - ✅ Перевірка валідності сесії перед доступом
+
+### Поточна реалізація (MongoDB Atlas):
+
+#### 1. Технології
+- ✅ Використання Node.js, Express.js та MongoDB Atlas
+- ✅ Інтеграція Mongoose ODM
+
+#### 2. Підключення MongoDB Atlas
+- ✅ Інтеграція MongoDB Atlas через офіційний Mongoose драйвер
+- ✅ Налаштування з'єднання з базою даних у Atlas
+- ✅ Конфігурація через змінні оточення (.env)
+- ✅ Обробка помилок підключення
+- ✅ Graceful shutdown при зупинці додатку
+
+#### 3. Операція читання даних
+- ✅ Створено маршрут `/users` для отримання даних з MongoDB
+- ✅ Реалізовано логіку запиту даних з колекції `users`
+- ✅ Передача даних на клієнтську сторону через PUG шаблони
+- ✅ Відображення даних на HTML-сторінці з шаблонізатором
+- ✅ Маршрут `/users/:id` для детального перегляду користувача
+- ✅ JSON API endpoint `/auth/users` для програмного доступу
+
+#### 4. Модель даних
+- ✅ Створено Mongoose схему для користувачів
+- ✅ Валідація даних на рівні моделі
+- ✅ Методи для порівняння паролів
+- ✅ Автоматичні timestamps (createdAt, updatedAt)
+- ✅ Відстеження lastLogin
+
+#### 5. Інтеграція з Passport
+- ✅ Оновлено Passport стратегію для роботи з MongoDB
+- ✅ Серіалізація/десеріалізація через MongoDB ID
+- ✅ Всі операції авторизації тепер використовують MongoDB
 
 ## 🔧 Технічні деталі
 

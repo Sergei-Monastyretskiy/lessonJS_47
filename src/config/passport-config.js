@@ -1,22 +1,24 @@
 const LocalStrategy = require('passport-local').Strategy;
-const bcrypt = require('bcrypt');
-
-// Тимчасове сховище користувачів (в реальному проекті використовуйте базу даних)
-const users = [];
+const User = require('../models/User');
 
 function initialize(passport) {
     // Конфігурація локальної стратегії
     const authenticateUser = async (email, password, done) => {
-        // Пошук користувача за email
-        const user = users.find(user => user.email === email);
-
-        if (!user) {
-            return done(null, false, { message: 'Користувача з таким email не знайдено' });
-        }
-
         try {
-            // Перевірка пароля
-            if (await bcrypt.compare(password, user.password)) {
+            // Пошук користувача за email в MongoDB
+            const user = await User.findOne({ email: email.toLowerCase() });
+
+            if (!user) {
+                return done(null, false, { message: 'Користувача з таким email не знайдено' });
+            }
+
+            // Перевірка пароля за допомогою методу моделі
+            const isMatch = await user.comparePassword(password);
+
+            if (isMatch) {
+                // Оновлення lastLogin
+                user.lastLogin = new Date();
+                await user.save();
                 return done(null, user);
             } else {
                 return done(null, false, { message: 'Невірний пароль' });
@@ -28,31 +30,20 @@ function initialize(passport) {
 
     passport.use(new LocalStrategy({ usernameField: 'email' }, authenticateUser));
 
-    // Серіалізація користувача в сесію
+    // Серіалізація користувача в сесію (зберігаємо тільки ID)
     passport.serializeUser((user, done) => {
         done(null, user.id);
     });
 
-    // Десеріалізація користувача з сесії
-    passport.deserializeUser((id, done) => {
-        const user = users.find(user => user.id === id);
-        done(null, user);
+    // Десеріалізація користувача з сесії (отримуємо з MongoDB за ID)
+    passport.deserializeUser(async (id, done) => {
+        try {
+            const user = await User.findById(id);
+            done(null, user);
+        } catch (error) {
+            done(error, null);
+        }
     });
 }
 
-// Функція для отримання всіх користувачів (для тестування)
-function getUsers() {
-    return users;
-}
-
-// Функція для додавання нового користувача
-function addUser(user) {
-    users.push(user);
-}
-
-// Функція для пошуку користувача за email
-function findUserByEmail(email) {
-    return users.find(user => user.email === email);
-}
-
-module.exports = { initialize, getUsers, addUser, findUserByEmail };
+module.exports = { initialize };

@@ -1,6 +1,6 @@
 const bcrypt = require('bcrypt');
 const passport = require('passport');
-const { addUser, findUserByEmail, getUsers } = require('../config/passport-config');
+const User = require('../models/User');
 
 // Реєстрація нового користувача
 const register = async (req, res) => {
@@ -15,8 +15,8 @@ const register = async (req, res) => {
             });
         }
 
-        // Перевірка чи користувач вже існує
-        const existingUser = findUserByEmail(email);
+        // Перевірка чи користувач вже існує в MongoDB
+        const existingUser = await User.findOne({ email: email.toLowerCase() });
         if (existingUser) {
             return res.status(400).json({
                 success: false,
@@ -28,23 +28,36 @@ const register = async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, 10);
 
         // Створення нового користувача
-        const newUser = {
-            id: Date.now().toString(), // В реальному проекті використовуйте UUID або ID з БД
-            email,
+        const newUser = new User({
+            email: email.toLowerCase(),
             password: hashedPassword,
             name: name || email.split('@')[0]
-        };
+        });
 
-        // Додавання користувача до сховища
-        addUser(newUser);
+        // Збереження користувача в MongoDB
+        await newUser.save();
 
         res.status(201).json({
             success: true,
             message: 'Користувача успішно зареєстровано',
-            user: { id: newUser.id, email: newUser.email, name: newUser.name }
+            user: {
+                id: newUser.id,
+                email: newUser.email,
+                name: newUser.name
+            }
         });
     } catch (error) {
         console.error('Помилка реєстрації:', error);
+
+        // Обробка помилок валідації Mongoose
+        if (error.name === 'ValidationError') {
+            const messages = Object.values(error.errors).map(err => err.message);
+            return res.status(400).json({
+                success: false,
+                message: messages.join(', ')
+            });
+        }
+
         res.status(500).json({
             success: false,
             message: 'Помилка сервера при реєстрації'
@@ -123,17 +136,22 @@ const getCurrentUser = (req, res) => {
 };
 
 // Отримання всіх користувачів (для тестування)
-const getAllUsers = (req, res) => {
-    const users = getUsers().map(user => ({
-        id: user.id,
-        email: user.email,
-        name: user.name
-    }));
+const getAllUsers = async (req, res) => {
+    try {
+        const users = await User.find({}).select('-password').lean();
 
-    res.status(200).json({
-        success: true,
-        users
-    });
+        res.status(200).json({
+            success: true,
+            users,
+            count: users.length
+        });
+    } catch (error) {
+        console.error('Помилка отримання користувачів:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Помилка сервера при отриманні користувачів'
+        });
+    }
 };
 
 module.exports = {

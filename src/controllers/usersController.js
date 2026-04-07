@@ -1,10 +1,25 @@
 // Контролер для управління користувачами
+const User = require('../models/User');
 
-// GET /users - Отримати всіх користувачів (PUG)
-const getUsers = (req, res) => {
-    res.render('users', {
-        title: 'Список користувачів'
-    });
+// GET /users - Отримати всіх користувачів з MongoDB (PUG)
+const getUsers = async (req, res) => {
+    try {
+        // Отримуємо всіх користувачів з MongoDB
+        const users = await User.find({}).select('-password').lean();
+
+        res.render('users', {
+            title: 'Список користувачів з MongoDB',
+            users: users,
+            totalUsers: users.length
+        });
+    } catch (error) {
+        console.error('Помилка отримання користувачів:', error);
+        res.status(500).render('users', {
+            title: 'Помилка',
+            users: [],
+            error: 'Помилка завантаження користувачів з бази даних'
+        });
+    }
 };
 
 // POST /users - Створити нового користувача
@@ -12,28 +27,32 @@ const createUser = (req, res) => {
     res.send('Post users route');
 };
 
-// GET /users/:userId - Отримати користувача за ID (PUG)
-const getUserById = (req, res) => {
-    const { userId } = req.params;
-    // Дані для демонстрації
-    const userNames = {
-        1: "Іван Петренко",
-        2: "Марія Коваленко",
-        3: "Олександр Шевченко",
-        4: "Оксана Бондаренко"
-    };
-    const userEmails = {
-        1: "ivan@example.com",
-        2: "maria@example.com",
-        3: "alex@example.com",
-        4: "oksana@example.com"
-    };
-    res.render('user-detail', {
-        title: `Деталі користувача #${userId}`,
-        userId,
-        userNames,
-        userEmails
-    });
+// GET /users/:userId - Отримати користувача за ID з MongoDB (PUG)
+const getUserById = async (req, res) => {
+    try {
+        const { userId } = req.params;
+
+        // Отримуємо користувача з MongoDB за ID
+        const user = await User.findById(userId).select('-password').lean();
+
+        if (!user) {
+            return res.status(404).render('user-detail', {
+                title: 'Користувача не знайдено',
+                error: `Користувача з ID ${userId} не знайдено`
+            });
+        }
+
+        res.render('user-detail', {
+            title: `Деталі користувача: ${user.name}`,
+            user: user
+        });
+    } catch (error) {
+        console.error('Помилка отримання користувача:', error);
+        res.status(500).render('user-detail', {
+            title: 'Помилка',
+            error: 'Помилка завантаження даних користувача'
+        });
+    }
 };
 
 // PUT /users/:userId - Оновити користувача за ID

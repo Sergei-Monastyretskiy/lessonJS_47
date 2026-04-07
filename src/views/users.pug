@@ -2,33 +2,28 @@ extends layout
 
 block content
     .content
-        h2 Список користувачів
+        h2= title
         .info-box
-            p Це сторінка зі списком всіх користувачів
+            p Це сторінка зі списком всіх користувачів з MongoDB Atlas
             p Шаблонізатор: 
                 strong PUG
+            p Всього користувачів: 
+                strong= totalUsers || 0
         
-        .users-list
-            .user-card
-                h3 Користувач #1
-                p.user-name Іван Петренко
-                p.user-email ivan@example.com
-                a.btn(href="/users/1") Детальніше →
-            
-            .user-card
-                h3 Користувач #2
-                p.user-name Марія Коваленко
-                p.user-email maria@example.com
-                a.btn(href="/users/2") Детальніше →
-            
-            .user-card
-                h3 Користувач #3
-                p.user-name Олександр Шевченко
-                p.user-email alex@example.com
-                a.btn(href="/users/3") Детальніше →
-            
-            .user-card
-                h3 Користувач #4
-                p.user-name Оксана Бондаренко
-                p.user-email oksana@example.com
-                a.btn(href="/users/4") Детальніше →
+        if error
+            .error-box
+                p ❌ #{error}
+        else if users && users.length > 0
+            .users-list
+                each user in users
+                    .user-card
+                        h3= user.name
+                        p.user-email 📧 #{user.email}
+                        p.user-date 📅 Зареєстровано: #{new Date(user.createdAt).toLocaleDateString('uk-UA')}
+                        if user.lastLogin
+                            p.user-login 🕒 Останній вхід: #{new Date(user.lastLogin).toLocaleString('uk-UA')}
+                        a.btn(href=`/users/${user._id}`) Детальніше →
+        else
+            .info-box
+                p Користувачів поки немає. Зареєструйтесь через 
+                    a(href="/auth/register" style="color: #4CAF50") /auth/register

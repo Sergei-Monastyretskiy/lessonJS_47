@@ -6,34 +6,42 @@ block content
             a(href="/") Головна
             span  / 
             a(href="/users") Користувачі
-            span  / Користувач ##{userId}
+            span  / #{user ? user.name : 'Користувач'}
         
-        h2 Деталі користувача
+        h2= title
         
         .info-box
+            p Дані завантажено з MongoDB Atlas
             p Шаблонізатор: 
                 strong PUG
         
-        .user-detail
-            .detail-card
-                h3 Інформація про користувача ##{userId}
-                .detail-row
-                    strong ID:
-                    span= userId
-                .detail-row
-                    strong Ім'я:
-                    span #{userNames[userId] || 'Користувач ' + userId}
-                .detail-row
-                    strong Email:
-                    span #{userEmails[userId] || 'user' + userId + '@example.com'}
-                .detail-row
-                    strong Статус:
-                    span.status-active Активний
-                .detail-row
-                    strong Дата реєстрації:
-                    span #{new Date().toLocaleDateString('uk-UA')}
-                
-                .actions
-                    a.btn.btn-edit(href=`/users/${userId}/edit`) ✏️ Редагувати
-                    a.btn.btn-delete(href=`/users/${userId}/delete`) 🗑️ Видалити
-                    a.btn.btn-back(href="/users") ← Назад до списку
+        if error
+            .error-box
+                p ❌ #{error}
+                a.btn.btn-back(href="/users") ← Назад до списку
+        else if user
+            .user-detail
+                .detail-card
+                    h3 Інформація про користувача
+                    .detail-row
+                        strong ID:
+                        span= user._id
+                    .detail-row
+                        strong Ім'я:
+                        span= user.name
+                    .detail-row
+                        strong Email:
+                        span= user.email
+                    .detail-row
+                        strong Дата реєстрації:
+                        span= new Date(user.createdAt).toLocaleString('uk-UA')
+                    if user.lastLogin
+                        .detail-row
+                            strong Останній вхід:
+                            span= new Date(user.lastLogin).toLocaleString('uk-UA')
+                    .detail-row
+                        strong Статус:
+                        span.status-active ✅ Активний
+                    
+                    .actions
+                        a.btn.btn-back(href="/users") ← Назад до списку
